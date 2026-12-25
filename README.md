@@ -6,7 +6,7 @@ An interactive data analytics dashboard that helps businesses understand their e
 
 The AI E-commerce Analytics Copilot analyzes e-commerce data and converts raw business data into meaningful insights.
 
-It helps users monitor sales, understand customer behavior, identify top-performing products, and ask business questions using AI.
+It helps users monitor sales performance, understand customer behavior, identify top-performing products, and ask business questions using AI.
 
 ## Key Features
 
@@ -18,9 +18,10 @@ It helps users monitor sales, understand customer behavior, identify top-perform
 - **Product Analytics:** Find top-performing products and categories.
 - **City Analytics:** Compare business performance across cities.
 - **SQL Analysis:** Run read-only analytical SQL queries.
-- **SQL Chart Builder:** Convert SQL results into interactive charts.
+- **SQL Chart Builder:** Convert SQL query results into interactive charts.
 - **AI Business Assistant:** Ask business questions using Google Gemini AI.
 - **Data Quality Report:** Identify data quality issues.
+- **PDF Reports:** Generate downloadable business reports.
 
 ## Technology Stack
 
@@ -41,9 +42,14 @@ AI-Ecommerce-Analytics-Copilot/
 ├── database.py
 ├── data_cleaner.py
 ├── gemini_assistant.py
+├── business_qa.py
+├── list_gemini_models.py
+├── test_gemini.py
+├── test_sql.py
 ├── requirements.txt
 ├── .gitignore
 ├── README.md
+├── sample_sales.csv
 └── ecommerce_sample_10000_rows.csv
 ```
 
@@ -52,7 +58,7 @@ AI-Ecommerce-Analytics-Copilot/
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/hiteshpandey92/AI-Ecommerce-Analytics-Copilot.git
 ```
 
 ### 2. Open the project folder
@@ -69,7 +75,7 @@ python -m venv .venv
 
 ### 4. Activate the environment
 
-Windows:
+**Windows:**
 
 ```bash
 .venv\Scripts\activate
@@ -83,13 +89,13 @@ pip install -r requirements.txt
 
 ### 6. Configure your Gemini API key
 
-Create a `.env` file in the project folder:
+Create a `.env` file in the project folder and add your API key:
 
 ```text
 GEMINI_API_KEY=your_api_key_here
 ```
 
-Never upload your actual API key to GitHub.
+**Important:** Never upload your actual API key or `.env` file to GitHub.
 
 ### 7. Run the application
 
@@ -107,6 +113,7 @@ This project demonstrates how data analytics and AI can help e-commerce business
 - Improve product and category decisions.
 - Explore business data using SQL.
 - Get faster answers to business questions.
+- Generate useful analytical reports.
 
 ## Future Improvements
 
@@ -119,4 +126,6 @@ This project demonstrates how data analytics and AI can help e-commerce business
 
 ## Author
 
-Aspiring Data Analyst | Python | SQL | Excel | Power BI | Data Visualization | AI Analytics
+**Aspiring Data Analyst**
+
+Skills: Python | SQL | Excel | Power BI | Data Visualization | AI Analytics
