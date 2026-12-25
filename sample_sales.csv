@@ -1,0 +1,17 @@
+
+Order_ID,Order_Date,Product,Category,Units,Price,City,Payment_Status,Customer_ID
+ORD001,2026-01-01,Laptop,Electronics,2,55000,Delhi,Completed,CUST001
+ORD002,2026-01-02,Mobile,Electronics,3,20000,Mumbai,Completed,CUST002
+ORD003,2026-01-03,Tshirt,Fashion,5,800,Delhi,Completed,CUST003
+ORD004,2026-01-04,Shoes,Footwear,2,2500,Bangalore,Completed,CUST004
+ORD005,2026-01-05,Headphones,Electronics,4,1500,Delhi,Cancelled,CUST005
+ORD006,2026-01-06,Jeans,Fashion,3,1800,Mumbai,Completed,CUST006
+ORD007,2026-01-07,Watch,Accessories,2,3000,Pune,Completed,CUST007
+ORD008,2026-01-08,Mobile,Electronics,1,20000,Delhi,Completed,CUST008
+ORD009,2026-01-09,Shoes,Footwear,4,2500,Mumbai,Completed,CUST009
+ORD010,2026-01-10,Tshirt,Fashion,6,800,Bangalore,Completed,CUST010
+ORD011,2026-01-11,Laptop,Electronics,1,55000,Mumbai,Completed,CUST011
+ORD012,2026-01-12,Watch,Accessories,3,3000,Delhi,Cancelled,CUST012
+ORD013,2026-01-13,Jeans,Fashion,4,1800,Pune,Completed,CUST013
+ORD014,2026-01-14,Headphones,Electronics,5,1500,Bangalore,Completed,CUST014
+ORD015,2026-01-15,Mobile,Electronics,2,20000,Pune,Completed,CUST015
