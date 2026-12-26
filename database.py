@@ -1,167 +1,172 @@
 
-import sqlite3
+"""SQLite helpers for the AI E-commerce Analytics Copilot."""
+
 from pathlib import Path
-import pandas as pd
+import sqlite3
 import time
+import pandas as pd
 
 DB_PATH = Path(__file__).parent / "ecommerce.db"
-
-MAX_RESULT_ROWS = 10000
-MAX_QUERY_LENGTH = 10000
-QUERY_TIMEOUT = 10
+MAX_ROWS = 10000
+QUERY_TIMEOUT_SECONDS = 10
 
 
-# 1. Save cleaned data into SQLite database
-# Reserved for trusted application uploads.
-def save_to_database(df):
-    conn = sqlite3.connect(DB_PATH)
+def _configure_read_only(conn):
+    conn.execute("PRAGMA query_only = ON")
+
+    start_time = time.monotonic()
+
+    conn.set_progress_handler(
+        lambda: 1 if time.monotonic() - start_time > QUERY_TIMEOUT_SECONDS else 0,
+        1000
+    )
+
+    blocked = {
+        sqlite3.SQLITE_INSERT,
+        sqlite3.SQLITE_UPDATE,
+        sqlite3.SQLITE_DELETE,
+        sqlite3.SQLITE_CREATE_INDEX,
+        sqlite3.SQLITE_CREATE_TABLE,
+        sqlite3.SQLITE_CREATE_TEMP_INDEX,
+        sqlite3.SQLITE_CREATE_TEMP_TABLE,
+        sqlite3.SQLITE_CREATE_TEMP_TRIGGER,
+        sqlite3.SQLITE_CREATE_TEMP_VIEW,
+        sqlite3.SQLITE_CREATE_TRIGGER,
+        sqlite3.SQLITE_CREATE_VIEW,
+        sqlite3.SQLITE_DROP_INDEX,
+        sqlite3.SQLITE_DROP_TABLE,
+        sqlite3.SQLITE_DROP_TEMP_INDEX,
+        sqlite3.SQLITE_DROP_TEMP_TABLE,
+        sqlite3.SQLITE_DROP_TEMP_TRIGGER,
+        sqlite3.SQLITE_DROP_TEMP_VIEW,
+        sqlite3.SQLITE_DROP_TRIGGER,
+        sqlite3.SQLITE_DROP_VIEW,
+        sqlite3.SQLITE_ALTER_TABLE,
+        sqlite3.SQLITE_ATTACH,
+        sqlite3.SQLITE_DETACH,
+        sqlite3.SQLITE_TRANSACTION,
+        sqlite3.SQLITE_SAVEPOINT,
+        sqlite3.SQLITE_PRAGMA,
+    }
+
+    def authorizer(action, arg1, arg2, database, trigger):
+        if action in blocked:
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    conn.set_authorizer(authorizer)
+
+
+def save_to_database(df: pd.DataFrame) -> int:
+    """Persist the complete cleaned dataset for compatibility and local storage."""
+
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("Expected a pandas DataFrame.")
+
+    conn = sqlite3.connect(DB_PATH, timeout=QUERY_TIMEOUT_SECONDS)
 
     try:
         df.to_sql("orders", conn, if_exists="replace", index=False)
-
-        count = conn.execute(
-            "SELECT COUNT(*) FROM orders"
-        ).fetchone()[0]
-
-        return count
+        conn.commit()
+        return len(df)
 
     finally:
         conn.close()
 
 
-# 2. Read all data from SQLite database
-def get_database_data():
-    conn = sqlite3.connect(DB_PATH)
+def run_read_only_query(
+    query: str,
+    dataframe: pd.DataFrame | None = None
+) -> pd.DataFrame:
+    """Run a read-only SELECT against filtered data when supplied.
 
-    try:
-        return pd.read_sql_query(
-            "SELECT * FROM orders",
-            conn
-        )
+    Supplying dataframe creates a temporary in-memory database, ensuring SQL
+    Analysis uses exactly the same rows as the dashboard filters.
 
-    finally:
-        conn.close()
+    Without it, the function reads the persisted local database.
+    """
 
-
-# 3. Find Top 5 Products by Completed Revenue
-def get_top_5_products():
-    conn = sqlite3.connect(DB_PATH)
-
-    try:
-        query = """
-        SELECT
-            Product,
-            ROUND(SUM(Revenue), 2) AS Total_Revenue
-        FROM orders
-        WHERE LOWER(Payment_Status) = 'completed'
-        GROUP BY Product
-        ORDER BY Total_Revenue DESC
-        LIMIT 5;
-        """
-
-        return conn.execute(query).fetchall()
-
-    finally:
-        conn.close()
-
-
-# 4. SQL Security Authorizer
-def sql_authorizer(action, arg1, arg2, database_name, trigger_name):
-
-    # Allow reading from the main database only
-    if action == sqlite3.SQLITE_READ:
-        if database_name in (None, "main"):
-            return sqlite3.SQLITE_OK
-
-        return sqlite3.SQLITE_DENY
-
-    # Allow SELECT statements
-    if action == sqlite3.SQLITE_SELECT:
-        return sqlite3.SQLITE_OK
-
-    # Allow analytical SQL functions
-    if action == sqlite3.SQLITE_FUNCTION:
-
-        function_name = (arg2 or arg1 or "").lower()
-
-        # Block extension loading
-        if function_name == "load_extension":
-            return sqlite3.SQLITE_DENY
-
-        return sqlite3.SQLITE_OK
-
-    # Allow recursive CTE queries
-    if action == sqlite3.SQLITE_RECURSIVE:
-        return sqlite3.SQLITE_OK
-
-    # Block every other database operation
-    return sqlite3.SQLITE_DENY
-
-
-# 5. Execute Read-Only SQL Queries
-def run_read_only_query(query):
-
-    if not query or not query.strip():
+    if not isinstance(query, str) or not query.strip():
         raise ValueError("Please enter a SQL query.")
 
-    query = query.strip()
+    if dataframe is not None:
 
-    if len(query) > MAX_QUERY_LENGTH:
-        raise ValueError(
-            "SQL query is too long. Maximum 10,000 characters allowed."
+        if not isinstance(dataframe, pd.DataFrame):
+            raise TypeError("Filtered data must be a pandas DataFrame.")
+
+        conn = sqlite3.connect(
+            ":memory:",
+            timeout=QUERY_TIMEOUT_SECONDS
         )
 
-    # Open database in read-only mode
-    database_uri = DB_PATH.resolve().as_uri() + "?mode=ro"
+        try:
+            dataframe.to_sql(
+                "orders",
+                conn,
+                if_exists="replace",
+                index=False
+            )
+
+            _configure_read_only(conn)
+
+            cursor = conn.execute(query)
+
+            if cursor.description is None:
+                raise ValueError(
+                    "Only read-only SELECT queries are allowed."
+                )
+
+            rows = cursor.fetchmany(MAX_ROWS + 1)
+
+            if len(rows) > MAX_ROWS:
+                raise ValueError(
+                    f"Query returned more than {MAX_ROWS:,} rows. "
+                    "Add a LIMIT clause."
+                )
+
+            return pd.DataFrame(
+                rows,
+                columns=[item[0] for item in cursor.description]
+            )
+
+        finally:
+            conn.close()
+
+    if not DB_PATH.exists():
+        raise FileNotFoundError(
+            "The SQLite database has not been created yet."
+        )
+
+    uri = f"file:{DB_PATH.as_posix()}?mode=ro"
 
     conn = sqlite3.connect(
-        database_uri,
+        uri,
         uri=True,
-        timeout=10
+        timeout=QUERY_TIMEOUT_SECONDS
     )
 
     try:
-        # Extra database protection
-        conn.execute("PRAGMA query_only = ON")
+        _configure_read_only(conn)
 
-        # Set query execution time limit
-        deadline = time.monotonic() + QUERY_TIMEOUT
-
-        def stop_long_query():
-            return int(time.monotonic() > deadline)
-
-        conn.set_progress_handler(stop_long_query, 1000)
-
-        # Apply SQL security rules
-        conn.set_authorizer(sql_authorizer)
-
-        # Execute only one SQL statement
         cursor = conn.execute(query)
 
         if cursor.description is None:
             raise ValueError(
-                "Please use a SELECT query that returns a result table."
+                "Only read-only SELECT queries are allowed."
             )
 
-        columns = [column[0] for column in cursor.description]
+        rows = cursor.fetchmany(MAX_ROWS + 1)
 
-        # Fetch maximum 10,000 records
-        rows = cursor.fetchmany(MAX_RESULT_ROWS + 1)
-
-        if len(rows) > MAX_RESULT_ROWS:
+        if len(rows) > MAX_ROWS:
             raise ValueError(
-                "Too many records returned. Please use LIMIT "
-                "to return a maximum of 10,000 records."
+                f"Query returned more than {MAX_ROWS:,} rows. "
+                "Add a LIMIT clause."
             )
 
-        return pd.DataFrame(rows, columns=columns)
-
-    except sqlite3.DatabaseError as error:
-        raise ValueError(
-            "SQL query blocked or invalid. "
-            "Only read-only analytical SQL queries are allowed. "
-            f"Details: {error}"
-        ) from error
+        return pd.DataFrame(
+            rows,
+            columns=[item[0] for item in cursor.description]
+        )
 
     finally:
         conn.close()

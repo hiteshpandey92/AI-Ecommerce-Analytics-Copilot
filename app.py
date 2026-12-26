@@ -345,18 +345,14 @@ def create_bar_chart(data, x, y, title):
 
 
 def create_ai_report_pdf(question, answer, record_count, completed_orders=None, completed_customers=None):
-    """Create a visual PDF dashboard while retaining all AI answer text and exact figures."""
-    from reportlab.graphics.shapes import Drawing
-    from reportlab.graphics.charts.barcharts import HorizontalBarChart
-    from reportlab.graphics.charts.linecharts import HorizontalLineChart
-
+    """Create a question-independent visual PDF while preserving answer figures and tables."""
     buffer = BytesIO()
     navy = colors.HexColor("#14213D")
     blue = colors.HexColor("#2563EB")
+    pale = colors.HexColor("#EFF6FF")
     light = colors.HexColor("#F4F7FB")
     ink = colors.HexColor("#1E293B")
     muted = colors.HexColor("#64748B")
-    border = colors.HexColor("#D8E1ED")
 
     doc = SimpleDocTemplate(
         buffer, pagesize=A4, rightMargin=16 * mm, leftMargin=16 * mm,
@@ -365,23 +361,21 @@ def create_ai_report_pdf(question, answer, record_count, completed_orders=None, 
         author="AI E-commerce Analytics Copilot"
     )
     styles = getSampleStyleSheet()
-    title_style = ParagraphStyle("DashTitle2", parent=styles["Title"], fontName="Helvetica-Bold",
+    title_style = ParagraphStyle("DashTitle", parent=styles["Title"], fontName="Helvetica-Bold",
         fontSize=19, leading=23, textColor=colors.white, alignment=TA_LEFT, spaceAfter=4)
-    subtitle_style = ParagraphStyle("DashSub2", parent=styles["Normal"], fontSize=8,
+    subtitle_style = ParagraphStyle("DashSub", parent=styles["Normal"], fontSize=8,
         leading=11, textColor=colors.HexColor("#DCE8FF"))
-    section_style = ParagraphStyle("DashSection2", parent=styles["Heading2"], fontName="Helvetica-Bold",
+    section_style = ParagraphStyle("DashSection", parent=styles["Heading2"], fontName="Helvetica-Bold",
         fontSize=11, leading=14, textColor=navy, spaceBefore=11, spaceAfter=6)
-    body_style = ParagraphStyle("DashBody2", parent=styles["BodyText"], fontName="Helvetica",
+    body_style = ParagraphStyle("DashBody", parent=styles["BodyText"], fontName="Helvetica",
         fontSize=8, leading=11, textColor=ink, spaceAfter=4, wordWrap="CJK")
-    small_style = ParagraphStyle("DashSmall2", parent=body_style, fontSize=7, leading=9, textColor=muted)
-    bullet_style = ParagraphStyle("DashBullet2", parent=body_style, leftIndent=10, firstLineIndent=-7)
-    cell_style = ParagraphStyle("DashCell2", parent=body_style, fontSize=6.8, leading=8.5, spaceAfter=0)
-    head_style = ParagraphStyle("DashHead2", parent=cell_style, fontName="Helvetica-Bold", textColor=colors.white)
+    small_style = ParagraphStyle("DashSmall", parent=body_style, fontSize=7, leading=9, textColor=muted)
+    bullet_style = ParagraphStyle("DashBullet", parent=body_style, leftIndent=10, firstLineIndent=-7)
+    cell_style = ParagraphStyle("DashCell", parent=body_style, fontSize=6.8, leading=8.5, spaceAfter=0)
+    head_style = ParagraphStyle("DashHead", parent=cell_style, fontName="Helvetica-Bold", textColor=colors.white)
 
     answer_text = str(answer or "")
-    lines = answer_text.splitlines()
     story = []
-
     banner = Table([[[Paragraph("AI Business Intelligence Report", title_style),
                       Paragraph("DYNAMIC E-COMMERCE ANALYSIS", subtitle_style)]]], colWidths=[doc.width])
     banner.setStyle(TableStyle([
@@ -393,58 +387,40 @@ def create_ai_report_pdf(question, answer, record_count, completed_orders=None, 
         f"Generated {datetime.now().strftime('%d %B %Y, %I:%M %p')}  |  {int(record_count):,} records analysed", small_style)]
     story += [Paragraph("Business question", section_style), Paragraph(escape(str(question)), body_style)]
 
-    # Extract useful KPI figures from the answer when explicitly stated.
-    def find_metric(pattern):
-        match = re.search(pattern, answer_text, flags=re.IGNORECASE)
-        if not match:
-            return None
-        raw = match.group(1).replace(",", "").strip()
-        try:
-            return float(raw)
-        except ValueError:
-            return None
-
-    completed_revenue = find_metric(
-        r"(?:total|overall)\s+(?:completed\s+)?revenue(?:\s+was|\s+is|:)?\s*₹?\s*([0-9][0-9,]*(?:\.\d+)?)"
-    )
-    aov_from_answer = find_metric(
-        r"(?:average\s+order\s+value|AOV)(?:\s+is|\s+was|:)?\s*₹?\s*([0-9][0-9,]*(?:\.\d+)?)"
-    )
+    # Always show known dataset KPIs; these are calculated in the app, not guessed by AI.
     kpis = [("RECORDS ANALYSED", f"{int(record_count):,}")]
     if completed_orders is not None:
         kpis.append(("COMPLETED ORDERS", f"{int(completed_orders):,}"))
     if completed_customers is not None:
         kpis.append(("COMPLETED CUSTOMERS", f"{int(completed_customers):,}"))
-    if completed_revenue is not None:
-        kpis.append(("COMPLETED REVENUE", f"₹{completed_revenue:,.2f}"))
-    if aov_from_answer is not None:
-        kpis.append(("AVERAGE ORDER VALUE", f"₹{aov_from_answer:,.2f}"))
-
     kpi_cells = []
     for label, value in kpis:
         kpi_cells.append([Paragraph(f'<font color="#64748B" size="6"><b>{label}</b></font>', small_style),
-                          Paragraph(f'<font color="#14213D" size="12"><b>{escape(value)}</b></font>', body_style)])
+                          Paragraph(f'<font color="#14213D" size="14"><b>{escape(value)}</b></font>', body_style)])
     kpi = Table([kpi_cells], colWidths=[doc.width / len(kpi_cells)] * len(kpi_cells))
     kpi.setStyle(TableStyle([
-        ("BACKGROUND",(0,0),(-1,-1),light), ("BOX",(0,0),(-1,-1),0.5,border),
-        ("INNERGRID",(0,0),(-1,-1),0.4,border), ("VALIGN",(0,0),(-1,-1),"MIDDLE"),
-        ("LEFTPADDING",(0,0),(-1,-1),7), ("RIGHTPADDING",(0,0),(-1,-1),5),
+        ("BACKGROUND",(0,0),(-1,-1),light), ("BOX",(0,0),(-1,-1),0.5,colors.HexColor("#D8E1ED")),
+        ("INNERGRID",(0,0),(-1,-1),0.4,colors.HexColor("#D8E1ED")), ("VALIGN",(0,0),(-1,-1),"MIDDLE"),
+        ("LEFTPADDING",(0,0),(-1,-1),8), ("RIGHTPADDING",(0,0),(-1,-1),6),
         ("TOPPADDING",(0,0),(-1,-1),7), ("BOTTOMPADDING",(0,0),(-1,-1),7)
     ]))
     story += [Paragraph("Dataset snapshot", section_style), kpi]
 
-    # Convert Markdown tables to real PDF tables, retaining every cell value.
-    table_blocks, consumed = [], set()
+    # Parse every Markdown table in the answer. Keep all original values and display them as real tables.
+    lines = answer_text.splitlines()
+    table_blocks = []
+    consumed = set()
     i = 0
     while i < len(lines):
-        if "|" in lines[i] and i + 1 < len(lines) and re.match(r"^\s*\|?\s*:?-{2,}", lines[i+1]):
-            block, j = [lines[i]], i + 1
-            while j < len(lines) and "|" in lines[j]:
+        if '|' in lines[i] and i + 1 < len(lines) and re.match(r'^\s*\|?\s*:?-{2,}', lines[i+1]):
+            block = [lines[i]]
+            j = i + 1
+            while j < len(lines) and '|' in lines[j]:
                 block.append(lines[j]); j += 1
             parsed = []
             for row in block:
-                cells = [c.strip() for c in row.strip().strip("|").split("|")]
-                if all(re.fullmatch(r":?-{2,}:?", c.replace(" ", "")) for c in cells):
+                cells = [c.strip() for c in row.strip().strip('|').split('|')]
+                if all(re.fullmatch(r':?-{2,}:?', c.replace(' ', '')) for c in cells):
                     continue
                 parsed.append(cells)
             if len(parsed) >= 2:
@@ -455,83 +431,59 @@ def create_ai_report_pdf(question, answer, record_count, completed_orders=None, 
         i += 1
 
     if table_blocks:
-        story.append(Paragraph("Detailed data tables", section_style))
-    for rows in table_blocks:
-        ncols = max(len(r) for r in rows)
-        rows = [r + [""] * (ncols-len(r)) for r in rows]
-        data = [[Paragraph(escape(c.replace("**", "")), head_style) for c in rows[0]]]
-        data += [[Paragraph(escape(c.replace("**", "")), cell_style) for c in row] for row in rows[1:]]
-        tbl = Table(data, colWidths=[doc.width/ncols]*ncols, repeatRows=1, hAlign="LEFT")
+        story.append(Paragraph("Data tables and exact figures", section_style))
+    for table_index, rows in enumerate(table_blocks, 1):
+        max_cols = max(len(r) for r in rows)
+        rows = [r + [""] * (max_cols-len(r)) for r in rows]
+        data = [[Paragraph(escape(c.replace('**','')), head_style) for c in rows[0]]]
+        for row in rows[1:]:
+            data.append([Paragraph(escape(c.replace('**','')), cell_style) for c in row])
+        widths = [doc.width / max_cols] * max_cols
+        tbl = Table(data, colWidths=widths, repeatRows=1, hAlign='LEFT')
         tbl.setStyle(TableStyle([
             ("BACKGROUND",(0,0),(-1,0),navy), ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,light]),
-            ("GRID",(0,0),(-1,-1),0.35,border), ("VALIGN",(0,0),(-1,-1),"MIDDLE"),
+            ("GRID",(0,0),(-1,-1),0.35,colors.HexColor("#D8E1ED")), ("VALIGN",(0,0),(-1,-1),"MIDDLE"),
             ("LEFTPADDING",(0,0),(-1,-1),5), ("RIGHTPADDING",(0,0),(-1,-1),5),
             ("TOPPADDING",(0,0),(-1,-1),5), ("BOTTOMPADDING",(0,0),(-1,-1),5)
         ]))
         story += [tbl, Spacer(1,7)]
 
-    # Detect consecutive label:value bullet/numbered lines (e.g. monthly revenue,
-    # city totals, category totals) and add a chart. Original text remains below.
-    series_groups = []
-    current_group = []
-    label_value = re.compile(
-        r"^\s*(?:[•*]\s*|\d+[.)]\s*)?(.{2,45}?)\s*:\s*₹?\s*([0-9][0-9,]*(?:\.\d+)?)\s*(?:INR|₹)?\s*$",
-        re.IGNORECASE
-    )
-    for line in lines:
-        m = label_value.match(line)
-        if m:
-            label = re.sub(r"\*\*", "", m.group(1)).strip()
-            try:
-                value = float(m.group(2).replace(",", ""))
-                current_group.append((label, value))
-            except ValueError:
-                if len(current_group) >= 2:
-                    series_groups.append(current_group)
-                current_group = []
-        else:
-            # Gemini often inserts blank lines between bullet points.
-            # Ignore those blanks so a 12-month series remains one chartable group.
-            if not line.strip():
-                continue
-            if len(current_group) >= 2:
-                series_groups.append(current_group)
-            current_group = []
-    if len(current_group) >= 2:
-        series_groups.append(current_group)
+        # For compact tables with a label column and one numeric column, add a simple visual bar chart.
+        if 2 <= len(rows)-1 <= 12 and max_cols >= 2:
+            values = []
+            labels = []
+            for row in rows[1:]:
+                raw = re.sub(r'[^0-9.\-]', '', row[-1].replace(',', ''))
+                try:
+                    val = float(raw)
+                    if val >= 0:
+                        labels.append(row[0][:18]); values.append(val)
+                except ValueError:
+                    pass
+            if len(values) >= 2:
+                from reportlab.graphics.shapes import Drawing
+                from reportlab.graphics.charts.barcharts import HorizontalBarChart
+                from reportlab.graphics.charts.textlabels import Label
+                drawing = Drawing(doc.width, max(105, 18 * len(values) + 28))
+                chart = HorizontalBarChart()
+                chart.x = 105; chart.y = 12
+                chart.height = max(75, 18 * len(values)); chart.width = doc.width - 125
+                chart.data = [values]
+                chart.categoryAxis.categoryNames = labels
+                chart.categoryAxis.labels.fontName = 'Helvetica'
+                chart.categoryAxis.labels.fontSize = 6
+                chart.valueAxis.labels.fontName = 'Helvetica'
+                chart.valueAxis.labels.fontSize = 6
+                chart.valueAxis.valueMin = 0
+                chart.valueAxis.valueMax = max(values) * 1.18 if max(values) else 1
+                chart.valueAxis.valueStep = chart.valueAxis.valueMax / 4
+                chart.bars[0].fillColor = blue
+                chart.bars[0].strokeColor = blue
+                chart.barWidth = min(10, max(5, chart.height / len(values) * 0.55))
+                drawing.add(chart)
+                story += [Paragraph(f"Visual comparison — table {table_index}", small_style), drawing, Spacer(1,5)]
 
-    # Avoid duplicate charts for identical series and chart only small readable groups.
-    seen_groups = set()
-    chart_count = 0
-    for group in series_groups:
-        signature = tuple((a, round(v, 2)) for a, v in group)
-        if signature in seen_groups or not (2 <= len(group) <= 15):
-            continue
-        seen_groups.add(signature)
-        labels = [a[:22] for a, _ in group]
-        values = [v for _, v in group]
-        drawing = Drawing(doc.width, max(115, 19 * len(group) + 30))
-        chart = HorizontalBarChart()
-        chart.x, chart.y = 115, 12
-        chart.width = doc.width - 135
-        chart.height = max(80, 19 * len(group))
-        chart.data = [values]
-        chart.categoryAxis.categoryNames = labels
-        chart.categoryAxis.labels.fontName = "Helvetica"
-        chart.categoryAxis.labels.fontSize = 6
-        chart.valueAxis.labels.fontName = "Helvetica"
-        chart.valueAxis.labels.fontSize = 6
-        chart.valueAxis.valueMin = 0
-        chart.valueAxis.valueMax = max(values) * 1.15 if max(values) else 1
-        chart.valueAxis.valueStep = chart.valueAxis.valueMax / 4
-        chart.bars[0].fillColor = blue
-        chart.bars[0].strokeColor = blue
-        chart.barWidth = min(10, max(5, chart.height / len(values) * 0.55))
-        drawing.add(chart)
-        chart_count += 1
-        story += [Paragraph(f"Visual comparison {chart_count}", small_style), drawing, Spacer(1,6)]
-
-    # Preserve all answer content, including figures, recommendations and narrative.
+    # Keep every non-table answer line, including all numerical figures, in readable form.
     story.append(Paragraph("AI analysis and business interpretation", section_style))
     for idx, raw in enumerate(lines):
         if idx in consumed:
@@ -539,30 +491,29 @@ def create_ai_report_pdf(question, answer, record_count, completed_orders=None, 
         line = raw.strip()
         if not line:
             story.append(Spacer(1,2)); continue
-        heading = re.match(r"^#{1,4}\s+(.+)", line)
+        heading = re.match(r'^#{1,4}\s+(.+)', line)
         if heading:
-            story.append(Paragraph(escape(heading.group(1).replace("**","")), section_style))
+            text = escape(heading.group(1).replace('**',''))
+            story.append(Paragraph(text, section_style)); continue
+        if line.startswith(('- ', '* ')):
+            content = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', escape(line[2:]))
+            story.append(Paragraph("• " + content, bullet_style)); continue
+        if line.startswith('|'):
             continue
-        if line.startswith(("- ", "* ", "• ")):
-            content = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", escape(line[2:] if not line.startswith("• ") else line[2:]))
-            story.append(Paragraph("• " + content, bullet_style))
-            continue
-        if line.startswith("|"):
-            continue
-        content = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", escape(line))
+        content = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', escape(line))
         story.append(Paragraph(content, body_style))
 
     story += [Spacer(1,10), Paragraph(
-        "Note: KPI values are calculated from the selected dataset where available. Other findings and figures are reproduced from the AI response; charts are visual summaries and do not replace the exact figures in the analysis.", small_style)]
+        "Note: KPI values are calculated from the selected dataset. Other findings and figures are reproduced from the AI response; verify business decisions against source data.", small_style)]
 
     def page_chrome(canvas, document):
         canvas.saveState()
         w, h = A4
         if document.page > 1:
-            canvas.setStrokeColor(border); canvas.line(16*mm,h-15*mm,w-16*mm,h-15*mm)
+            canvas.setStrokeColor(colors.HexColor("#D8E1ED")); canvas.line(16*mm,h-15*mm,w-16*mm,h-15*mm)
             canvas.setFont("Helvetica-Bold",7); canvas.setFillColor(muted)
             canvas.drawString(16*mm,h-11*mm,"AI E-COMMERCE ANALYTICS COPILOT")
-        canvas.setStrokeColor(border); canvas.line(16*mm,13*mm,w-16*mm,13*mm)
+        canvas.setStrokeColor(colors.HexColor("#D8E1ED")); canvas.line(16*mm,13*mm,w-16*mm,13*mm)
         canvas.setFont("Helvetica",7); canvas.setFillColor(muted)
         canvas.drawString(16*mm,8*mm,"Business intelligence report")
         canvas.drawRightString(w-16*mm,8*mm,f"Page {document.page}")
@@ -1607,8 +1558,13 @@ try:
         )
 
         st.info(
-            "Only read-only analytical SQL queries are allowed. "
-            "Commands that modify or delete database records are blocked."
+            "SQL Analysis runs on the same filtered records as the main dashboard. "
+            "Changing the date, city or category filters changes the SQL results too. "
+            "Only read-only SELECT queries are allowed."
+        )
+        st.caption(
+            f"Current SQL dataset: {len(analysis_df):,} filtered rows "
+            f"out of {len(cleaned_df):,} cleaned rows."
         )
 
         sample_queries = {
@@ -1819,7 +1775,7 @@ ORDER BY Category_Revenue DESC;
 
                     with st.spinner("Running your SQL query..."):
 
-                        sql_result = run_read_only_query(sql_query)
+                        sql_result = run_read_only_query(sql_query, dataframe=analysis_df)
 
                     st.session_state["sql_query_result"] = sql_result
                     st.session_state["sql_last_query"] = sql_query
@@ -1845,8 +1801,7 @@ ORDER BY Category_Revenue DESC;
             st.markdown("### 📊 SQL Query Results")
 
             st.success(
-                f"Query executed successfully! "
-                f"{len(result):,} rows returned."
+                f"Query completed: {len(result):,} rows returned from the currently filtered dataset."
             )
 
             st.dataframe(
@@ -1865,218 +1820,215 @@ ORDER BY Category_Revenue DESC;
 
             # ---------------- INTERACTIVE SQL CHART BUILDER ----------------
             st.divider()
-
-            st.markdown("## 📊 Interactive SQL Chart Builder")
-
+            st.markdown("## 📊 SQL Chart Builder")
             st.write(
-                "Create charts from your SQL query results. "
-                "Choose a chart type and select the columns you want to analyse."
+                "Build a chart from your SQL result and automatically identify "
+                "the strongest and weakest categories."
             )
 
             if result.empty:
-
                 st.warning(
                     "Your SQL query returned no rows. "
                     "Run another query to create a chart."
                 )
-
-            elif len(result.columns) < 1:
-
-                st.warning("No columns are available for chart creation.")
-
             else:
-
                 chart_data = result.copy()
-
-                # Identify numeric and categorical columns
                 numeric_columns = chart_data.select_dtypes(
                     include="number"
                 ).columns.tolist()
-
                 categorical_columns = [
                     col for col in chart_data.columns
                     if col not in numeric_columns
-                    and not pd.api.types.is_datetime64_any_dtype(
-                        chart_data[col]
-                    )
+                    and not pd.api.types.is_datetime64_any_dtype(chart_data[col])
                 ]
 
                 chart_type = st.selectbox(
                     "Choose Chart Type",
-                    [
-                        "Bar Chart",
-                        "Line Chart",
-                        "Pie Chart",
-                        "Scatter Plot",
-                        "Histogram"
-                    ],
+                    ["Bar Chart", "Line Chart", "Pie Chart", "Scatter Plot", "Histogram"],
                     key="sql_chart_type"
                 )
-
                 chart_title = st.text_input(
                     "Chart Title",
                     value="SQL Query Data Visualisation",
                     key="sql_chart_title"
                 )
 
-                # HISTOGRAM
+                # Histogram
                 if chart_type == "Histogram":
-
                     if not numeric_columns:
-
-                        st.warning(
-                            "Your SQL result does not contain "
-                            "a numeric column for a histogram."
-                        )
-
+                        st.warning("Your SQL result needs a numeric column for a histogram.")
                     else:
-
                         selected_column = st.selectbox(
-                            "Select Numeric Column",
-                            numeric_columns,
+                            "Select Numeric Column", numeric_columns,
                             key="sql_histogram_column"
                         )
-
                         fig = px.histogram(
-                            chart_data,
-                            x=selected_column,
-                            title=chart_title,
-                            nbins=20,
-                            color_discrete_sequence=["#2563EB"]
+                            chart_data, x=selected_column, title=chart_title,
+                            nbins=20, color_discrete_sequence=["#2563EB"]
                         )
-
-                        fig.update_layout(
-                            xaxis_title=selected_column,
-                            yaxis_title="Frequency"
-                        )
-
+                        fig.update_layout(xaxis_title=selected_column, yaxis_title="Frequency")
                         st.plotly_chart(
-                            style_figure(fig),
-                            use_container_width=True,
+                            style_figure(fig), use_container_width=True,
                             key="sql_histogram_chart"
                         )
-
-                # PIE CHART
-                elif chart_type == "Pie Chart":
-
-                    if not numeric_columns or not categorical_columns:
-
-                        st.warning(
-                            "Pie charts need at least one categorical "
-                            "column and one numeric column."
+                        st.caption(
+                            f"This chart shows how the values in {selected_column} "
+                            "are distributed across the returned SQL records."
                         )
 
+                # Pie chart
+                elif chart_type == "Pie Chart":
+                    if not numeric_columns or not categorical_columns:
+                        st.warning(
+                            "Pie charts need at least one category column "
+                            "and one numeric column."
+                        )
                     else:
-
                         p1, p2 = st.columns(2)
-
                         with p1:
-
                             pie_names = st.selectbox(
-                                "Select Category Column",
-                                categorical_columns,
+                                "Select Category Column", categorical_columns,
                                 key="sql_pie_names"
                             )
-
                         with p2:
-
                             pie_values = st.selectbox(
-                                "Select Numeric Value Column",
-                                numeric_columns,
+                                "Select Numeric Value Column", numeric_columns,
                                 key="sql_pie_values"
                             )
-
+                        pie_data = chart_data[[pie_names, pie_values]].copy()
+                        pie_data[pie_values] = pd.to_numeric(
+                            pie_data[pie_values], errors="coerce"
+                        )
+                        pie_data = pie_data.dropna(subset=[pie_names, pie_values])
+                        pie_data = pie_data.groupby(pie_names, as_index=False)[pie_values].sum()
                         fig = px.pie(
-                            chart_data,
-                            names=pie_names,
-                            values=pie_values,
-                            title=chart_title,
-                            hole=0.4
+                            pie_data, names=pie_names, values=pie_values,
+                            title=chart_title, hole=0.4
                         )
-
-                        fig.update_traces(
-                            textposition="inside",
-                            textinfo="percent+label"
-                        )
-
+                        fig.update_traces(textposition="inside", textinfo="percent+label")
                         st.plotly_chart(
-                            style_figure(fig),
-                            use_container_width=True,
+                            style_figure(fig), use_container_width=True,
                             key="sql_pie_chart"
                         )
 
-                # BAR, LINE AND SCATTER
-                else:
-
-                    if not categorical_columns or not numeric_columns:
-
-                        st.warning(
-                            "This chart needs at least one categorical "
-                            "column and one numeric column."
-                        )
-
-                    else:
-
-                        x1, x2 = st.columns(2)
-
-                        with x1:
-
-                            x_column = st.selectbox(
-                                "Select X-Axis Column",
-                                categorical_columns,
-                                key="sql_chart_x"
+                        if not pie_data.empty:
+                            pie_summary = pie_data.sort_values(pie_values, ascending=False)
+                            top_row = pie_summary.iloc[0]
+                            total_value = pie_summary[pie_values].sum()
+                            share = (top_row[pie_values] / total_value * 100) if total_value else 0
+                            st.divider()
+                            st.markdown("### 💡 Automatic Business Insights")
+                            st.success(
+                                f"{top_row[pie_names]} has the largest contribution: "
+                                f"{top_row[pie_values]:,.2f} ({share:.2f}% of the total)."
+                            )
+                            st.write(
+                                "**Business recommendation:** Review what is driving this "
+                                "category's performance and compare it with the other categories."
                             )
 
+                # Bar, line and scatter charts
+                else:
+                    if not categorical_columns or not numeric_columns:
+                        st.warning(
+                            "This chart needs at least one category column "
+                            "and one numeric column."
+                        )
+                    else:
+                        x1, x2 = st.columns(2)
+                        with x1:
+                            x_column = st.selectbox(
+                                "Select X-Axis Column", categorical_columns,
+                                key="sql_chart_x"
+                            )
                         with x2:
-
                             y_column = st.selectbox(
-                                "Select Y-Axis Column",
-                                numeric_columns,
+                                "Select Y-Axis Column", numeric_columns,
                                 key="sql_chart_y"
                             )
 
+                        plot_data = chart_data[[x_column, y_column]].copy()
+                        plot_data[y_column] = pd.to_numeric(
+                            plot_data[y_column], errors="coerce"
+                        )
+                        plot_data = plot_data.dropna(subset=[x_column, y_column])
+
+                        if chart_type in ["Bar Chart", "Line Chart"]:
+                            plot_data = (
+                                plot_data.groupby(x_column, as_index=False)[y_column]
+                                .sum()
+                                .sort_values(y_column, ascending=False)
+                            )
+                            if len(plot_data) > 20:
+                                st.caption("Showing the top 20 categories for readability.")
+                                plot_data = plot_data.head(20)
+
                         if chart_type == "Bar Chart":
-
                             fig = px.bar(
-                                chart_data,
-                                x=x_column,
-                                y=y_column,
-                                title=chart_title,
-                                text_auto=".2s",
-                                color=x_column,
-                                color_discrete_sequence=px.colors.qualitative.Set2
+                                plot_data, x=x_column, y=y_column,
+                                title=chart_title, text_auto=".2s",
+                                color_discrete_sequence=["#2563EB"]
                             )
-
+                            fig.update_traces(textposition="outside", cliponaxis=False)
                         elif chart_type == "Line Chart":
-
+                            parsed_x = pd.to_datetime(plot_data[x_column], errors="coerce")
+                            if len(parsed_x) and parsed_x.notna().all():
+                                plot_data = (
+                                    plot_data.assign(_sort_date=parsed_x)
+                                    .sort_values("_sort_date")
+                                )
+                            else:
+                                plot_data = plot_data.sort_values(x_column)
                             fig = px.line(
-                                chart_data,
-                                x=x_column,
-                                y=y_column,
-                                title=chart_title,
-                                markers=True
+                                plot_data, x=x_column, y=y_column,
+                                title=chart_title, markers=True
                             )
-
                         else:
-
                             fig = px.scatter(
-                                chart_data,
-                                x=x_column,
-                                y=y_column,
+                                plot_data, x=x_column, y=y_column,
                                 title=chart_title,
-                                color=x_column
+                                color_discrete_sequence=["#2563EB"]
                             )
 
                         fig.update_layout(
-                            xaxis_title=x_column,
-                            yaxis_title=y_column
+                            xaxis_title=x_column, yaxis_title=y_column,
+                            height=480,
+                            margin=dict(l=25, r=25, t=70, b=90),
+                            showlegend=False
                         )
-
+                        fig.update_xaxes(tickangle=-30, automargin=True)
+                        fig.update_yaxes(automargin=True)
                         st.plotly_chart(
-                            style_figure(fig),
-                            use_container_width=True,
+                            style_figure(fig), use_container_width=True,
                             key="sql_dynamic_chart"
                         )
+
+                        # Automatic insights are based on the chart's displayed data.
+                        if chart_type in ["Bar Chart", "Line Chart"] and not plot_data.empty:
+                            ranked_data = plot_data.sort_values(y_column, ascending=False)
+                            best = ranked_data.iloc[0]
+                            worst = ranked_data.iloc[-1]
+                            total_value = plot_data[y_column].sum()
+                            best_share = (best[y_column] / total_value * 100) if total_value else 0
+
+                            st.divider()
+                            st.markdown("### 💡 Automatic Business Insights")
+                            st.success(
+                                f"🏆 {best[x_column]} is the top-performing category "
+                                f"with {best[y_column]:,.2f}."
+                            )
+                            insight_col1, insight_col2 = st.columns(2)
+                            insight_col1.metric("Highest Value", f"{best[y_column]:,.2f}")
+                            insight_col2.metric("Lowest Value", f"{worst[y_column]:,.2f}")
+                            st.write(
+                                f"**Key finding:** {best[x_column]} contributes "
+                                f"{best_share:.2f}% of the total value shown in this chart."
+                            )
+                            st.write(
+                                f"**Business recommendation:** Understand the factors behind "
+                                f"{best[x_column]}'s performance. Review {worst[x_column]} "
+                                "to identify opportunities for improvement."
+                            )
 
 except Exception as e:
 
