@@ -1,17 +1,32 @@
-# Protect API keys
+
+# Protect API keys and environment variables
 .env
 .env.*
 
 # Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 
-# Virtual environment
+# Virtual environments
 .venv/
 venv/
+env/
 
 # Local database
 ecommerce.db
+*.db
 
-# Temporary files
+# Backup files
+app_backup.py
+*.bak
+*.tmp
+
+# Temporary and system files
 .DS_Store
+Thumbs.db
+*.log
+
+# IDE settings
+.vscode/
+.idea/
