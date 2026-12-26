@@ -49,9 +49,9 @@ AI-Ecommerce-Analytics-Copilot/
 ├── requirements.txt
 ├── .gitignore
 ├── README.md
+├── dashboard.png
 ├── sample_sales.csv
 └── ecommerce_sample_10000_rows.csv
-```
 
 ## Installation and Setup
 
