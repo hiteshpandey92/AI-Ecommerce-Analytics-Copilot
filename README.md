@@ -1,37 +1,48 @@
 # AI E-commerce Analytics Copilot
 
-An interactive data analytics dashboard that helps businesses understand their e-commerce performance using Python, SQL, interactive visualizations, and Google Gemini AI.
+An interactive AI-powered e-commerce analytics dashboard built using Python, SQL, Streamlit, and Google Gemini AI.
+
+The project transforms raw e-commerce data into meaningful business insights through interactive dashboards, customer analytics, SQL analysis, and AI-powered business recommendations.
+
+## Dashboard Preview
+
+![AI E-commerce Analytics Copilot Dashboard](Screenshot%202026-12-26%20013719.png)
 
 ## Project Overview
 
-The AI E-commerce Analytics Copilot analyzes e-commerce data and converts raw business data into meaningful insights.
+The AI E-commerce Analytics Copilot helps businesses understand their sales performance, customer behavior, product performance, and revenue trends.
 
-It helps users monitor sales performance, understand customer behavior, identify top-performing products, and ask business questions using AI.
+It combines traditional data analytics with Generative AI to make business data easier to explore and understand.
 
 ## Key Features
 
-- **Data Upload:** Upload CSV and Excel files.
-- **Data Cleaning:** Clean and validate e-commerce datasets.
-- **Interactive Dashboard:** Track important business KPIs.
+- **Data Upload:** Upload CSV and Excel datasets.
+- **Data Cleaning:** Clean and validate e-commerce data.
+- **Interactive Dashboard:** Monitor important business KPIs.
 - **Sales Analytics:** Analyze revenue, orders, and average order value.
-- **Customer Analytics:** Identify repeat customers and customer segments.
-- **Product Analytics:** Find top-performing products and categories.
-- **City Analytics:** Compare business performance across cities.
-- **SQL Analysis:** Run read-only analytical SQL queries.
-- **SQL Chart Builder:** Convert SQL query results into interactive charts.
+- **Customer Analytics:** Analyze customer behavior and segments.
+- **Product Analytics:** Identify top-performing and low-performing products.
+- **City Analytics:** Compare sales performance across cities.
+- **SQL Analysis:** Execute read-only SQL queries on business data.
+- **SQL Chart Builder:** Create interactive charts from SQL query results.
+- **Automatic Business Insights:** Generate key observations and recommendations from chart data.
 - **AI Business Assistant:** Ask business questions using Google Gemini AI.
-- **Data Quality Report:** Identify data quality issues.
+- **Data Quality Report:** Identify potential data quality issues.
 - **PDF Reports:** Generate downloadable business reports.
 
 ## Technology Stack
 
-- Python
-- Streamlit
-- Pandas
-- Plotly
-- SQLite
-- SQL
-- Google Gemini AI
+| Technology | Purpose |
+|---|---|
+| Python | Data analysis and application logic |
+| Streamlit | Interactive web dashboard |
+| Pandas | Data cleaning and manipulation |
+| Plotly | Interactive data visualizations |
+| SQLite | Database and SQL analysis |
+| SQL | Business data querying |
+| Google Gemini AI | AI-powered business insights |
+| ReportLab | PDF report generation |
+| OpenPyXL | Excel file support |
 
 ## Project Structure
 
@@ -49,9 +60,12 @@ AI-Ecommerce-Analytics-Copilot/
 ├── requirements.txt
 ├── .gitignore
 ├── README.md
-├── dashboard.png
+├── Screenshot 2026-12-26 013719.png
+├── Screenshot 2026-12-26 013919.png
+├── Screenshot 2026-12-26 014126.png
 ├── sample_sales.csv
 └── ecommerce_sample_10000_rows.csv
+```
 
 ## Installation and Setup
 
@@ -61,7 +75,7 @@ AI-Ecommerce-Analytics-Copilot/
 git clone https://github.com/hiteshpandey92/AI-Ecommerce-Analytics-Copilot.git
 ```
 
-### 2. Open the project folder
+### 2. Navigate to the project folder
 
 ```bash
 cd AI-Ecommerce-Analytics-Copilot
@@ -73,12 +87,12 @@ cd AI-Ecommerce-Analytics-Copilot
 python -m venv .venv
 ```
 
-### 4. Activate the environment
+### 4. Activate the virtual environment
 
-**Windows:**
+**Windows PowerShell:**
 
-```bash
-.venv\Scripts\activate
+```powershell
+.venv\Scripts\Activate
 ```
 
 ### 5. Install dependencies
@@ -87,15 +101,15 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 6. Configure your Gemini API key
+### 6. Configure Google Gemini API
 
-Create a `.env` file in the project folder and add your API key:
+Create a `.env` file in the project folder and add your Gemini API key:
 
 ```text
 GEMINI_API_KEY=your_api_key_here
 ```
 
-**Important:** Never upload your actual API key or `.env` file to GitHub.
+**Security:** Never upload your actual API key or `.env` file to GitHub.
 
 ### 7. Run the application
 
@@ -103,22 +117,37 @@ GEMINI_API_KEY=your_api_key_here
 streamlit run app.py
 ```
 
+The dashboard will open in your web browser.
+
 ## Business Value
 
 This project demonstrates how data analytics and AI can help e-commerce businesses:
 
-- Monitor business performance.
-- Identify revenue trends.
+- Monitor sales and revenue performance.
+- Identify high-performing products.
 - Understand customer purchasing behavior.
-- Improve product and category decisions.
-- Explore business data using SQL.
-- Get faster answers to business questions.
-- Generate useful analytical reports.
+- Compare business performance across cities.
+- Discover trends using SQL queries.
+- Generate actionable business insights.
+- Create analytical reports for decision-making.
+
+## Skills Demonstrated
+
+- Python Programming
+- Data Cleaning and Data Manipulation
+- SQL Queries and Data Analysis
+- Exploratory Data Analysis (EDA)
+- KPI Analysis
+- Customer Segmentation
+- Data Visualization
+- Dashboard Development
+- Generative AI Integration
+- Business Problem Solving
 
 ## Future Improvements
 
-- Company registration and login.
-- Admin and Employee roles.
+- User registration and login.
+- Admin and employee roles.
 - Company-wise data management.
 - Controlled data editing.
 - Audit logs and user activity tracking.
@@ -128,4 +157,6 @@ This project demonstrates how data analytics and AI can help e-commerce business
 
 **Aspiring Data Analyst**
 
-Skills: Python | SQL | Excel | Power BI | Data Visualization | AI Analytics
+GitHub: https://github.com/hiteshpandey92
+
+**Technologies:** Python | SQL | Excel | Power BI | Streamlit | Pandas | Plotly | Generative AI
